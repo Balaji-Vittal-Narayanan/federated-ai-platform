@@ -1,0 +1,24 @@
+# Spoke configuration: owned by the Financial Crime Compliance domain.
+domain: fincrime
+owner: head-of-fcc-ops
+groups: [fincrime-analysts]
+approvers: [fincrime-approvers]
+
+use_cases:
+  aml-alert-triage:
+    description: Triage transaction-monitoring alerts; the analyst decides, the agent never closes an alert
+    risk_tier: high                     # => write tools always denied, stricter eval threshold
+    data_classification: restricted     # => in-house models only
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]
+    tools: [fincrime.get_alert, fincrime.get_customer_profile, fincrime.get_transaction_pattern,
+            fincrime.close_alert]
+    daily_token_budget: 50000
+
+agents:
+  fincrime-triage:
+    client_id: fincrime-triage-agent
+    client_secret: ${FINCRIME_AGENT_SECRET:-dev-fincrime-secret}
+    url: ${FINCRIME_AGENT_URL:-http://127.0.0.1:8109}
+    use_cases: [aml-alert-triage]
+    scopes: [fincrime.get_alert, fincrime.get_customer_profile, fincrime.get_transaction_pattern,
+             fincrime.close_alert]

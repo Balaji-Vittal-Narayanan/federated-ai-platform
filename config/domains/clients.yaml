@@ -1,0 +1,31 @@
+# Spoke configuration: owned by the Wealth & Retail Banking domain.
+domain: clients
+owner: head-of-client-ops
+groups: [clients-staff]
+approvers: [clients-approvers]
+
+use_cases:
+  policy-qa:
+    description: Answer staff questions from approved policies and SOPs, with sources
+    risk_tier: low
+    data_classification: internal       # => external models allowed
+    knowledge_base: true             # answers come from the RAG knowledge base
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]
+    tools: []
+    daily_token_budget: 100000
+  complaint-reply:
+    description: Draft a reply to a customer complaint, grounded in approved policy; staff review before sending
+    risk_tier: low
+    data_classification: internal
+    knowledge_base: true             # answers come from the RAG knowledge base
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]
+    tools: []
+    daily_token_budget: 100000
+
+agents:
+  clients-policy:
+    client_id: clients-policy-agent
+    client_secret: ${CLIENTS_AGENT_SECRET:-dev-clients-secret}
+    url: ${CLIENTS_AGENT_URL:-http://127.0.0.1:8106}
+    use_cases: [policy-qa, complaint-reply]
+    scopes: []

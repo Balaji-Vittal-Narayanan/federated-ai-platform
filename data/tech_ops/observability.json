@@ -1,0 +1,77 @@
+{
+  "incidents": {
+    "INC0012345": {
+      "app_id": "APP-PAYMENTS",
+      "short_description": "Mobile payments timing out for retail customers",
+      "priority": "P1",
+      "opened_at": "2026-11-20T09:14:00+08:00"
+    },
+    "INC0012399": {
+      "app_id": "APP-ONBOARDING",
+      "short_description": "Customer onboarding page slow",
+      "priority": "P3",
+      "opened_at": "2026-11-21T14:02:00+08:00"
+    }
+  },
+  "findings": {
+    "APP-PAYMENTS": [
+      {
+        "service": "payments-api",
+        "signal": "latency",
+        "summary": "database call p99 rose to 300s at 09:05; 42% of requests timed out"
+      },
+      {
+        "service": "payments-api",
+        "signal": "memory",
+        "summary": "heap usage climbed from 55% to 97% over 2h; pattern matches a memory leak"
+      },
+      {
+        "service": "solace-broker",
+        "signal": "saturation",
+        "summary": "queue depth normal; no broker-side issue"
+      }
+    ],
+    "APP-ONBOARDING": [
+      {
+        "service": "onboarding-web",
+        "signal": "latency",
+        "summary": "nginx upstream response time up 3x; upstream kyc-service CPU at 95%"
+      }
+    ]
+  },
+  "changes": {
+    "CHG0004521": {
+      "app_id": "APP-PAYMENTS",
+      "title": "Upgrade payments-api JVM and database connection pool settings",
+      "window": "2026-12-05 22:00 to 23:30 SGT",
+      "change_type": "Normal",
+      "rollback": "Redeploy previous image; tested in UAT"
+    },
+    "CHG0004533": {
+      "app_id": "APP-CONTENT",
+      "title": "Update static help-page content on the public website",
+      "window": "2026-12-03 10:00 to 10:15 SGT",
+      "change_type": "Standard",
+      "rollback": "Restore previous content bundle"
+    }
+  },
+  "cmdb": {
+    "APP-PAYMENTS": [
+      "mobile-banking",
+      "card-authorisation",
+      "solace-broker"
+    ],
+    "APP-CONTENT": []
+  },
+  "recent_incidents": {
+    "APP-PAYMENTS": [
+      {
+        "incident_id": "INC0012345",
+        "priority": "P1",
+        "summary": "payments-api memory leak and database timeouts",
+        "opened_at": "2026-11-20"
+      }
+    ],
+    "APP-CONTENT": []
+  }
+}

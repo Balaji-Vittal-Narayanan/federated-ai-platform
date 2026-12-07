@@ -1,0 +1,113 @@
+# One container per service, same image. Hub services first, then the spokes.
+# On a Mac, run Ollama natively (uses the Apple GPU) and containers reach it via host.docker.internal.
+
+x-service: &service
+  build: .
+  image: federated-ai-platform:local
+  env_file: .env
+  environment: &urls
+    IDP_URL: http://idp:8100
+    GATEWAY_URL: http://gateway:8101
+    REGISTRY_URL: http://registry:8102
+    RAG_URL: http://rag:8103
+    TECHOPS_MCP_URL: http://techops-mcp:8104
+    TECHOPS_AGENT_URL: http://techops-agent:8105
+    CLIENTS_AGENT_URL: http://clients-agent:8106
+    CONSOLE_URL: http://console:8107
+    FINCRIME_MCP_URL: http://fincrime-mcp:8108
+    FINCRIME_AGENT_URL: http://fincrime-agent:8109
+    HOSTMON_MCP_URL: http://hostmon-mcp:8110
+    HOSTMON_AGENT_URL: http://hostmon-agent:8111
+    DOCKER_MCP_URL: http://docker-mcp:8112
+    DOCKER_AGENT_URL: http://docker-agent:8113
+    K8S_MCP_URL: http://k8s-mcp:8114
+    OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  restart: unless-stopped
+
+services:
+  # ---------- hub (central platform team) ----------
+  idp:
+    <<: *service
+    command: ["idp"]
+    ports: ["8100:8100"]
+  gateway:
+    <<: *service
+    command: ["gateway"]
+    ports: ["8101:8101"]
+    volumes: ["audit:/app/var"]
+    depends_on: [idp, techops-mcp]
+  registry:
+    <<: *service
+    command: ["registry"]
+    ports: ["8102:8102"]
+  rag:
+    <<: *service
+    command: ["rag"]
+    ports: ["8103:8103"]
+    depends_on: [idp]
+
+  # ---------- spokes (domain teams) ----------
+  techops-mcp:
+    <<: *service
+    command: ["techops_mcp"]
+    ports: ["8104:8104"]
+  techops-agent:
+    <<: *service
+    command: ["techops_agent"]
+    ports: ["8105:8105"]
+    depends_on: [gateway]
+  clients-agent:
+    <<: *service
+    command: ["clients_agent"]
+    ports: ["8106:8106"]
+    depends_on: [gateway, rag]
+  fincrime-mcp:
+    <<: *service
+    command: ["fincrime_mcp"]
+    ports: ["8108:8108"]
+  fincrime-agent:
+    <<: *service
+    command: ["fincrime_agent"]
+    ports: ["8109:8109"]
+    depends_on: [gateway]
+
+  # Note: inside Docker these read the container, not your Mac. Use `make run` to monitor the Mac itself.
+  hostmon-mcp:
+    <<: *service
+    command: ["hostmon_mcp"]
+    ports: ["8110:8110"]
+  hostmon-agent:
+    <<: *service
+    command: ["hostmon_agent"]
+    ports: ["8111:8111"]
+    depends_on: [gateway]
+  # Docker monitor. The socket mount gives this container full control of Docker (":ro" does not limit the API),
+  # so keep it on a trusted laptop only. Under `make run` no mount is needed.
+  docker-mcp:
+    <<: *service
+    command: ["docker_mcp"]
+    ports: ["8112:8112"]
+    user: root
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+  # Kubernetes monitor tools. The image has no kubectl, so in a container this answers
+  # "kubectl is not installed"; use `make run` on your Mac for Kubernetes questions.
+  k8s-mcp:
+    <<: *service
+    command: ["k8s_mcp"]
+    ports: ["8114:8114"]
+  docker-agent:
+    <<: *service
+    command: ["docker_agent"]
+    ports: ["8113:8113"]
+    depends_on: [gateway, docker-mcp, k8s-mcp]
+
+  # ---------- web console (dev only) ----------
+  console:
+    <<: *service
+    command: ["console"]
+    ports: ["8107:8107"]
+    depends_on: [idp, gateway, registry]
+
+volumes:
+  audit:

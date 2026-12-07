@@ -1,0 +1,95 @@
+# Hub configuration: owned by the central AI platform team.
+# Values like ${VAR:-default} are read from the environment at startup.
+
+platform:
+  name: federated-ai-platform
+  admin_group: platform-admins
+
+# Approved model catalogue. "hosting" drives data-residency routing:
+#   in-house  = runs inside the bank (AI Factory, Ollama or LM Studio on your Mac, vLLM)
+#   external  = third-party API (Anthropic, Azure OpenAI, Bedrock)
+models:
+  claude:
+    provider: anthropic
+    model: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+    hosting: external
+  ai-factory:
+    provider: openai-compatible          # vLLM / NVIDIA NIM / internal AI Factory endpoint
+    base_url: ${AI_FACTORY_URL:-}
+    model: ${AI_FACTORY_MODEL:-qwen2.5-7b-instruct}
+    api_key_env: AI_FACTORY_API_KEY
+    hosting: in-house
+  qwen-local:
+    provider: ollama
+    base_url: ${OLLAMA_URL:-http://127.0.0.1:11434}
+    model: ${OLLAMA_MODEL:-qwen2.5:7b}
+    hosting: in-house
+  lmstudio:
+    provider: openai-compatible          # LM Studio's local server (Developer tab > Start server)
+    base_url: ${LMSTUDIO_URL:-http://127.0.0.1:1234/v1}
+    model: ${LMSTUDIO_MODEL:-auto}       # "auto" = whichever model is loaded in LM Studio
+    reasoning_tokens: ${LMSTUDIO_REASONING_TOKENS:-3072}   # thinking models (e.g. Gemma 4) reason before answering
+    setup_hint: Open LM Studio, load a model, then start the server (Developer tab, or `lms server start`).
+    hosting: in-house
+  mock-small:
+    provider: mock                       # deterministic, offline; used by tests and as last-resort fallback
+    hosting: in-house
+
+# Which hosting each data classification may be sent to.
+data_classifications:
+  public:       {allowed_hosting: [in-house, external]}
+  internal:     {allowed_hosting: [in-house, external]}
+  confidential: {allowed_hosting: [in-house]}
+  restricted:   {allowed_hosting: [in-house]}
+
+# Risk tiers apply controls automatically when a use case is registered.
+#   write_tools: allow | approval | deny
+risk_tiers:
+  low:    {write_tools: deny,     eval_threshold: 0.70, max_tokens: 1024}
+  medium: {write_tools: approval, eval_threshold: 0.80, max_tokens: 1024}
+  high:   {write_tools: deny,     eval_threshold: 0.90, max_tokens: 512}
+
+# Governed tool registry (MCP servers). Tool id = "<server>.<tool>".
+mcp_servers:
+  techops:
+    url: ${TECHOPS_MCP_URL:-http://127.0.0.1:8104}/mcp
+    owner_domain: tech-ops
+    tools:
+      get_incident:           {write: false, description: Fetch incident details from ServiceNow}
+      find_service_anomalies: {write: false, description: Summarised golden-signal findings for an app and time window}
+      restart_service:        {write: true,  description: Restart a service (side effect; needs approval at medium tier)}
+      get_change:             {write: false, description: Fetch a change request from ServiceNow}
+      get_dependencies:       {write: false, description: Downstream services of an app from the CMDB}
+      get_recent_incidents:   {write: false, description: Incidents on an app in the last 30 days}
+  fincrime:
+    url: ${FINCRIME_MCP_URL:-http://127.0.0.1:8108}/mcp
+    owner_domain: fincrime
+    tools:
+      get_alert:               {write: false, description: Fetch a transaction-monitoring alert}
+      get_customer_profile:    {write: false, description: KYC profile summary with personal data masked}
+      get_transaction_pattern: {write: false, description: Summarised transaction pattern for the alert window}
+      close_alert:             {write: true,  description: Close an alert (analyst decision; denied to agents at high tier)}
+  hostmon:
+    url: ${HOSTMON_MCP_URL:-http://127.0.0.1:8110}/mcp
+    owner_domain: tech-ops
+    tools:
+      get_system_summary: {write: false, description: CPU, memory, swap, load and uptime of this machine}
+      get_disk_usage:     {write: false, description: Volume usage and disk read/write rate}
+      get_network_usage:  {write: false, description: Per-interface send/receive rate and totals}
+      get_top_processes:  {write: false, description: Heaviest processes by CPU or memory (names and figures only)}
+      get_llm_usage:      {write: false, description: CPU and memory of local LLM runtimes and loaded models}
+  docker:
+    url: ${DOCKER_MCP_URL:-http://127.0.0.1:8112}/mcp
+    owner_domain: tech-ops
+    tools:
+      docker_info:       {write: false, description: Docker engine version, CPUs and memory, container counts}
+      list_containers:   {write: false, description: Containers with name, image, state, status and ports}
+      container_stats:   {write: false, description: CPU, memory, network and disk use of each running container}
+      inspect_container: {write: false, description: Health, restarts, start time and restart policy of one container}
+  k8s:
+    url: ${K8S_MCP_URL:-http://127.0.0.1:8114}/mcp
+    owner_domain: tech-ops
+    tools:
+      k8s_cluster_summary: {write: false, description: Context, version, nodes, namespaces, pods by phase, workloads not ready}
+      k8s_nodes:           {write: false, description: Node status, capacity, reserved and live CPU and memory}
+      k8s_pods:            {write: false, description: Pods and containers with state, restarts, requests/limits and live usage}

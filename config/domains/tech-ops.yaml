@@ -1,0 +1,75 @@
+# Spoke configuration: owned by the Technology & Operations domain.
+domain: tech-ops
+owner: head-of-sre
+groups: [tech-ops-engineers]          # who may use this domain's AI use cases
+approvers: [tech-ops-approvers]       # who may approve write actions
+
+use_cases:
+  incident-rca:
+    description: Root-cause analysis for production incidents, and service restarts with human approval
+    risk_tier: medium
+    data_classification: confidential  # => in-house models only
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]   # preference order; policy filters it
+    tools: [techops.get_incident, techops.find_service_anomalies, techops.restart_service]
+    daily_token_budget: 200000
+  change-risk:
+    description: Risk assessment of a change request before the change board
+    risk_tier: medium
+    data_classification: confidential
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]
+    tools: [techops.get_change, techops.get_dependencies, techops.get_recent_incidents]
+    daily_token_budget: 100000
+  host-health:
+    description: Live CPU, memory, disk and network use of this machine, and the heaviest processes (read-only)
+    risk_tier: low
+    data_classification: internal       # names and figures only: no command lines, users or paths
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]
+    tools: [hostmon.get_system_summary, hostmon.get_disk_usage, hostmon.get_network_usage,
+            hostmon.get_top_processes]
+    daily_token_budget: 100000
+  llm-usage:
+    description: CPU and memory used by local LLM runtimes (Ollama, LM Studio) and their loaded models (read-only)
+    risk_tier: low
+    data_classification: internal
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]
+    tools: [hostmon.get_system_summary, hostmon.get_llm_usage]
+    daily_token_budget: 100000
+  container-usage:
+    description: Running Docker containers and the CPU, memory, network and disk each uses (read-only, LangGraph agent)
+    risk_tier: low
+    data_classification: internal       # names, images and figures only: no env vars, commands or labels
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]
+    tools: [docker.docker_info, docker.list_containers, docker.container_stats, docker.inspect_container]
+    daily_token_budget: 100000
+  k8s-usage:
+    description: Kubernetes cluster, nodes, pods and containers and the CPU and memory each uses (read-only, LangGraph agent)
+    risk_tier: low
+    data_classification: internal       # names, images, states and figures only: no secrets, config maps or env vars
+    models: [claude, ai-factory, qwen-local, lmstudio, mock-small]
+    tools: [k8s.k8s_cluster_summary, k8s.k8s_nodes, k8s.k8s_pods]
+    daily_token_budget: 100000
+
+agents:
+  tech-ops-incident:
+    client_id: tech-ops-incident-agent
+    client_secret: ${TECHOPS_AGENT_SECRET:-dev-techops-secret}
+    url: ${TECHOPS_AGENT_URL:-http://127.0.0.1:8105}
+    use_cases: [incident-rca, change-risk]
+    # The agent may propose a restart, but the medium risk tier forces a human approval first.
+    scopes: [techops.get_incident, techops.find_service_anomalies, techops.restart_service,
+             techops.get_change, techops.get_dependencies, techops.get_recent_incidents]
+  host-monitor:
+    client_id: host-monitor-agent
+    client_secret: ${HOSTMON_AGENT_SECRET:-dev-hostmon-secret}
+    url: ${HOSTMON_AGENT_URL:-http://127.0.0.1:8111}
+    use_cases: [host-health, llm-usage]
+    scopes: [hostmon.get_system_summary, hostmon.get_disk_usage, hostmon.get_network_usage,
+             hostmon.get_top_processes, hostmon.get_llm_usage]
+  docker-monitor:
+    client_id: docker-monitor-agent
+    client_secret: ${DOCKER_AGENT_SECRET:-dev-docker-secret}
+    url: ${DOCKER_AGENT_URL:-http://127.0.0.1:8113}
+    framework: langgraph
+    use_cases: [container-usage, k8s-usage]
+    scopes: [docker.docker_info, docker.list_containers, docker.container_stats, docker.inspect_container,
+             k8s.k8s_cluster_summary, k8s.k8s_nodes, k8s.k8s_pods]

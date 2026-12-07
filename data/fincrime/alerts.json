@@ -1,0 +1,29 @@
+{
+  "alerts": {
+    "ALT-88213": {"customer_ref": "CUST-4471", "rule": "Rapid movement of funds", "score": 87,
+                  "opened_at": "2026-11-28", "window": "2026-11-22 to 2026-11-27"},
+    "ALT-88240": {"customer_ref": "CUST-1208", "rule": "Large cash deposit", "score": 41,
+                  "opened_at": "2026-11-29", "window": "2026-11-29"}
+  },
+  "profiles": {
+    "CUST-4471": {"segment": "Retail Priority", "tenure_years": 6, "occupation": "Self-employed trader",
+                  "declared_monthly_turnover_sgd": 30000, "risk_rating": "Medium",
+                  "prior_alerts": "1 (2025, closed as false positive)",
+                  "contact": "jlim.trader@example.com"},
+    "CUST-1208": {"segment": "Retail", "tenure_years": 14, "occupation": "Salaried employee",
+                  "declared_monthly_turnover_sgd": 8000, "risk_rating": "Low",
+                  "prior_alerts": "none", "contact": "S8123456D"}
+  },
+  "patterns": {
+    "ALT-88213": [
+      "Inbound: 14 transfers from 9 new counterparties totalling SGD 240,000 in 5 days, 8x declared monthly turnover",
+      "Outbound: 92% moved out within 24 hours to 2 overseas accounts opened this month",
+      "No match to the customer's usual trading counterparties or invoice pattern"
+    ],
+    "ALT-88240": [
+      "Single cash deposit of SGD 18,000 on 2026-11-29",
+      "Customer declared a used-car sale of SGD 18,500 on 2026-11-27 through the branch",
+      "No other unusual activity in the last 12 months"
+    ]
+  }
+}

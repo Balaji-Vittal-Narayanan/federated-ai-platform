@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Federated AI Platform · Console</title>
+<style>
+:root{ /* palette: blue #0473EA, green #38D200, navy #020B43 */
+--navy:#020B43;--blue:#0473EA;--green:#38D200;
+--bg:#f3f6fb;--panel:#fff;--ink:#0d1533;--muted:#5a6480;--line:#dde4f0;--accent:#0473EA;--accent-soft:#e6f0fd;
+--ok:#1f7a00;--ok-soft:#e9f9e1;--warn:#9a6212;--warn-soft:#fbf0dc;--bad:#b3261e;--bad-soft:#fbe7e5;--purple:#0459b8;--purple-soft:#e3eefc}
+@media (prefers-color-scheme:dark){:root{--bg:#060d2b;--panel:#0d1740;--ink:#e8ecf7;--muted:#9aa5c4;--line:#1f2c5c;--accent:#5aa2f5;--accent-soft:#12285a;
+--ok:#7fe34f;--ok-soft:#14321a;--warn:#e3b263;--warn-soft:#3a2f1c;--bad:#f08a82;--bad-soft:#3d1c22;--purple:#8ec0ff;--purple-soft:#132a55}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;background:var(--navy);color:#fff;border-bottom:4px solid var(--green);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:600;color:#fff}header .sub{color:#b9c3e6;font-size:12px}
+header .mark{width:10px;height:28px;border-radius:3px;background:linear-gradient(var(--blue) 0 55%,var(--green) 55%);margin-right:-6px}
+header .users span{color:#b9c3e6}header .users button{background:transparent;border-color:#33407a;color:#fff}
+header .users button:hover{border-color:var(--green)}header .users button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.users{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;align-items:center}
+.users span{color:var(--muted);font-size:12px;margin-right:4px}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button.primary:hover{background:#035fc2;border-color:#035fc2}
+button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.layout{display:grid;grid-template-columns:190px 1fr;min-height:calc(100vh - 58px)}
+nav{border-right:1px solid var(--line);padding:16px 10px;background:var(--panel)}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;margin-bottom:2px}
+nav button.on{background:var(--accent-soft);color:var(--accent);font-weight:600;box-shadow:inset 3px 0 0 var(--green)}
+nav .whoami{margin-top:20px;padding:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+main{padding:20px 28px;max-width:1100px}
+h2{font-size:18px;margin:0 0 4px}p.lead{color:var(--muted);margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px}
+textarea{width:100%;min-height:70px;resize:vertical;margin:10px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{font-size:12px;padding:4px 10px;border-radius:999px}
+.skill{margin-top:10px}.skill b{font-weight:600}.skill small{color:var(--muted)}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--line);color:var(--ink)}
+.b-ok{background:var(--ok-soft);color:var(--ok)}.b-warn{background:var(--warn-soft);color:var(--warn)}.b-bad{background:var(--bad-soft);color:var(--bad)}
+.b-info{background:var(--accent-soft);color:var(--accent)}.b-purple{background:var(--purple-soft);color:var(--purple)}
+.msg .q{color:var(--muted);font-size:12px;margin-bottom:6px}.msg .q b{color:var(--ink)}
+.answer p{margin:0 0 8px}.answer ul,.answer ol{margin:0 0 8px;padding-left:20px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;color:var(--muted)}
+.meta code{font-size:11px}.fallbacks{font-size:12px;color:var(--muted);margin-top:6px}
+.notice{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 12px;border-radius:0 8px 8px 0;margin-top:10px}
+.denied{border-left:3px solid var(--bad);background:var(--bad-soft);padding:10px 12px;border-radius:0 8px 8px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}td code{font-size:12px}
+.empty{color:var(--muted);padding:12px 0}.small{font-size:12px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--accent);font-size:12px;margin-top:8px}
+pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:10px;border-radius:8px;border:1px solid var(--line)}
+.trust{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.trust .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.trust ul{margin:8px 0 0;padding-left:0;list-style:none;font-size:12px}
+.trust li{margin:2px 0}.ok{color:var(--ok)}.no{color:var(--bad)}.judge{margin-top:8px;font-size:13px}
+.score{display:inline-block;min-width:54px;text-align:center;font-weight:600;border-radius:6px;padding:2px 6px;background:var(--bg);border:1px solid var(--line);margin-right:6px}
+.spinner{display:inline-block;width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (max-width:760px){.layout{grid-template-columns:1fr}nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}nav button{width:auto;white-space:nowrap}nav .whoami{display:none}main{padding:16px}}
+  table.matrix td, table.matrix th { text-align:center; }
+  table.matrix td:first-child, table.matrix th:first-child, table.matrix td:nth-child(2) { text-align:left; }
+  td.na { color:#9aa3b8; }
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true"></div>
+  <div><h1>Federated AI Platform</h1><div class="sub">Test console · local development only</div></div>
+  <div class="users" id="users"><span>Sign in as</span></div>
+</header>
+<div class="layout">
+  <nav id="nav">
+    <button data-tab="ask" class="on">Ask an agent</button>
+    <button data-tab="approvals">Approvals <span id="apprCount"></span></button>
+    <button data-tab="usecases">Use cases</button>
+    <button data-tab="models">Models &amp; routing</button>
+    <button data-tab="audit">Audit &amp; usage</button>
+    <button data-tab="eval">Evaluation gate</button>
+    <div class="whoami" id="whoami">Not signed in</div>
+  </nav>
+  <main id="main"></main>
+</div>
+<script>
+"use strict";
+const S = {token:null, user:null, groups:[], agents:[], catalogue:[], users:[], tab:"ask", history:[], agentId:null, model:"", gen:0, shown:null, evalRuns:[], evalModel:""};
+const $ = (tag, attrs={}, ...kids) => { const e=document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) { if (k==="class") e.className=v; else if (k.startsWith("on")) e.addEventListener(k.slice(2),v); else if (v!==null&&v!==undefined&&v!==false) e.setAttribute(k,v===true?"":v); }
+  for (const k of kids.flat()) if (k!==null&&k!==undefined&&k!==false) e.append(k instanceof Node?k:document.createTextNode(String(k)));
+  return e; };
+const badge = (text, kind) => $("span",{class:"badge "+(kind?"b-"+kind:"")}, text);
+
+async function api(path, opts={}) {
+  const headers = {"content-type":"application/json"};
+  if (S.token) headers.authorization = "Bearer "+S.token;
+  const r = await fetch(path, {...opts, headers});
+  let body = {}; try { body = await r.json(); } catch(e) {}
+  return {status:r.status, ok:r.ok, body};
+}
+
+function inline(text) {                    // **bold** only; everything else stays plain text
+  const out = []; text.split(/(\*\*[^*]+\*\*)/g).forEach(part => {
+    if (/^\*\*[^*]+\*\*$/.test(part)) out.push($("strong",{},part.slice(2,-2))); else if (part) out.push(part); });
+  return out;
+}
+function renderText(text) {
+  const box = $("div",{class:"answer"}); let list = null, kind = null;
+  for (const raw of String(text||"").split("\n")) {
+    const line = raw.trimEnd(); const ul = /^\s*[-*•]\s+(.*)$/.exec(line), ol = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+    if (ul || ol) { const k = ul?"ul":"ol"; if (!list || kind!==k) { list=$(k); kind=k; box.append(list); } list.append($("li",{},inline((ul||ol)[1]))); continue; }
+    list = null; kind = null; if (line.trim()) box.append($("p",{},inline(line)));
+  }
+  return box;
+}
+function modelBadge(id) {
+  if (!id) return null;
+  if (id==="mock-small") return badge("model: mock-small (placeholder)","warn");
+  if (id==="claude") return badge("model: claude (external)","info");
+  return badge("model: "+id+" (in-house)","ok");
+}
+
+// ---------- users ----------
+async function loadUsers() {
+  const r = await api("/api/users"); S.users = r.body.users||[];
+  const box = document.getElementById("users");
+  S.users.forEach(u => box.append($("button",{id:"u-"+u.username, title:u.groups.join(", "), onclick:()=>signIn(u.username)}, u.username)));
+}
+async function signIn(username) {
+  const r = await api("/api/login",{method:"POST", body:JSON.stringify({username})});
+  if (!r.ok) { alertBox("Sign-in failed"); return; }
+  S.token=r.body.token; S.user=r.body.user; S.groups=r.body.groups; S.evalSuites=null;
+  await loadAgents(); S.agentId = firstEntitledAgent();
+  document.querySelectorAll(".users button").forEach(b=>b.classList.toggle("on", b.id==="u-"+username));
+  const who = document.getElementById("whoami"); who.textContent="";
+  who.append($("div",{},"Signed in as ",$("b",{},S.user)), $("div",{},S.groups.join(", ")));
+  refreshApprovalCount(); render();
+}
+function alertBox(t){ const m=document.getElementById("main"); m.prepend($("div",{class:"denied"},t)); }
+function needUser() { return $("div",{class:"card empty"},"Choose a user at the top right to sign in. Each user belongs to different groups, so they see different results."); }
+
+// ---------- tabs ----------
+document.getElementById("nav").addEventListener("click", e => { const b=e.target.closest("button[data-tab]"); if(!b) return;
+  S.tab=b.dataset.tab; document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b)); render(); });
+// Build each view off-screen and swap it in when ready, so overlapping redraws never duplicate content.
+async function render() {
+  const gen = ++S.gen, main = document.getElementById("main"), view = $("div");
+  if (S.shown !== S.tab) main.replaceChildren($("div",{class:"card"},$("span",{class:"spinner"})," Loading…"));
+  await ({ask:renderAsk, approvals:renderApprovals, usecases:renderUseCases, models:renderModels, audit:renderAudit, eval:renderEval})[S.tab](view);
+  if (gen === S.gen) { main.replaceChildren(...view.childNodes); S.shown = S.tab; }
+}
+async function loadAgents() {
+  if (!S.agents.length) { const r = await api("/api/agents"); S.agents = r.body.agents||[]; S.catalogue = r.body.catalogue||[]; }
+  if (!S.agentId && S.agents.length) S.agentId = firstEntitledAgent();
+}
+function firstEntitledAgent() {
+  const mine = S.agents.find(a=>a.allowed_groups.some(g=>S.groups.includes(g)));
+  return (mine||S.agents[0]||{}).id;
+}
+
+// ---------- ask ----------
+async function renderAsk(m) {
+  m.append($("h2",{},"Ask an agent"), $("p",{class:"lead"},"Every request goes through identity, the AI gateway and the audit log, exactly as in production."));
+  if (!S.token) { m.append(needUser()); return; }
+  await loadAgents();
+  const agent = S.agents.find(a=>a.id===S.agentId);
+  const sel = $("select",{onchange:e=>{S.agentId=e.target.value; render();}},
+    S.agents.map(a=>$("option",{value:a.id, selected:a.id===S.agentId}, (a.card?a.card.name:a.id)+" · "+a.domain+(a.up?"":" (down)"))));
+  const ta = $("textarea",{placeholder:"Type a request, or pick an example below", id:"prompt"});
+  const allowedBy = agent ? agent.allowed_models : {};
+  const okFor = m => Object.entries(allowedBy).filter(([,ms])=>ms.includes(m)).map(([uc])=>uc);
+  const picker = $("select",{onchange:e=>{S.model=e.target.value; render();}},
+    $("option",{value:"", selected:!S.model},"Auto (gateway picks the first allowed model)"),
+    S.catalogue.map(c=>{ const ok = okFor(c.id);
+      return $("option",{value:c.id, selected:S.model===c.id},
+        c.id+" ("+c.hosting+")"+(ok.length===Object.keys(allowedBy).length?"":ok.length?" · only for "+ok.join(", "):" · blocked by policy here")); }));
+  const pickNote = S.model && agent && okFor(S.model).length < Object.keys(allowedBy).length
+    ? badge(okFor(S.model).length ? "allowed only for "+okFor(S.model).join(", ") : "the gateway will refuse this choice", okFor(S.model).length?"warn":"bad") : null;
+  const send = $("button",{class:"primary", onclick:()=>ask(ta.value)},"Send");
+  ta.addEventListener("keydown", e=>{ if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)) ask(ta.value); });
+  const entitled = agent && agent.allowed_groups.some(g=>S.groups.includes(g));
+  const card = $("div",{class:"card"}, $("div",{class:"row"}, $("label",{},"Agent "), sel,
+      agent? badge(entitled?"you are entitled":"you are NOT entitled: expect a denial", entitled?"ok":"bad"):null),
+    agent&&agent.card? agent.card.skills.map(s=>$("div",{class:"skill"}, $("b",{},s.name)," ",$("small",{},s.description||""),
+      $("div",{class:"chips"}, (s.examples||[]).map(ex=>$("button",{class:"chip", onclick:()=>{ta.value=ex; ta.focus();}}, ex))))) : null,
+    $("div",{class:"row",style:"margin-top:12px"}, $("label",{},"Model "), picker, pickNote),
+    ta, $("div",{class:"row"}, send, $("span",{class:"small"},"⌘/Ctrl + Enter to send")));
+  m.append(card, $("div",{id:"history"}, S.history.map(renderMsg)));
+}
+async function ask(text, agentId) {
+  text=(text||"").trim(); if(!text) return; await loadAgents(); agentId = agentId||S.agentId;
+  const item = {user:S.user, agent:agentId, text, model:S.model, pending:true}; S.history.unshift(item); render();
+  const r = await api("/api/ask",{method:"POST", body:JSON.stringify({agent:agentId, text, model:S.model||null})});
+  item.pending=false; item.reply = r.ok ? r.body : {error:{message:(r.body.error||{}).message||("HTTP "+r.status)}};
+  refreshApprovalCount(); if (S.tab==="ask") render();
+}
+function renderMsg(it) {
+  const c = $("div",{class:"card msg"}, $("div",{class:"q"}, $("b",{},it.user)," → ",it.agent, it.model?" (asked for "+it.model+")":"",": ",it.text));
+  if (it.pending) { c.append($("div",{},$("span",{class:"spinner"})," Working… (a local model can take 10 to 30 seconds)")); return c; }
+  const r = it.reply;
+  if (r.error) { c.append($("div",{class:"denied"}, $("b",{},"Refused. "), r.error.message),
+      $("div",{class:"meta"}, r.error.data&&r.error.data.reason? badge("reason: "+r.error.data.reason,"bad"):null)); return c; }
+  const d = r.data||{};
+  const state = r.state==="completed"? badge("completed","ok") : badge(r.state==="input-required"&&d.pending?"waiting for approval":r.state,"warn");
+  c.append(renderText(r.text));
+  if (d.pending && d.approval_id) {
+    c.append($("div",{class:"notice"}, "This action needs a human approver from the domain. Sign in as an approver (for tech-ops: ",$("b",{},"carol"),
+      "), approve it on the Approvals page, then sign back in as ",$("b",{},it.user)," and run it again.",
+      $("div",{class:"row",style:"margin-top:8px"}, $("button",{onclick:()=>ask(it.text.replace(/\s+approval\s+[0-9a-f]{12}/i,"")+" approval "+d.approval_id, it.agent)},"Run again with approval "+d.approval_id))));
+  }
+  const meta = $("div",{class:"meta"}, state, modelBadge(d.model), d.skill? badge("skill: "+d.skill,"purple"):null,
+    (d.sources||[]).length? $("span",{},"sources: ", [...new Set(d.sources.map(s=>s.doc_id+" v"+s.version))].join(", ")) : null,
+    r.elapsed_ms!==undefined? $("span",{}, (r.elapsed_ms/1000).toFixed(1)+" s"):null, d.trace_id? $("code",{},"trace "+d.trace_id.slice(0,12)):null);
+  c.append(meta);
+  if (r.trust) c.append(renderTrust(it, r, d));
+  if ((d.fallbacks||[]).length) c.append($("div",{class:"fallbacks"},"Skipped: ", d.fallbacks.map(f=>f.model).join(", "),
+    " (", $("a",{href:"#",onclick:e=>{e.preventDefault(); S.tab="models"; document.querySelector('nav button[data-tab="models"]').click();}},"why?"),")"));
+  if (d.model==="mock-small") c.append($("div",{class:"notice"},"Answered by the placeholder model, which only summarises evidence. Start Ollama for real answers; see Models & routing."));
+  const extra = Object.fromEntries(Object.entries(d).filter(([k])=>!["model","fallbacks","trace_id","sources","skill"].includes(k)));
+  if (Object.keys(extra).length) c.append($("details",{},$("summary",{},"Evidence the agent used"),$("pre",{},JSON.stringify(extra,null,2))));
+  return c;
+}
+
+const LEVEL = {high:["Trust: high","ok"], medium:["Trust: medium","warn"], low:["Trust: low","bad"]};
+function renderTrust(it, r, d) {
+  const t = r.trust, [label, kind] = LEVEL[t.level];
+  const box = $("div",{class:"trust"}, $("div",{class:"head"}, badge(label, kind), $("span",{},t.summary)));
+  box.append($("ul",{}, t.checks.map(ch=>$("li",{}, $("span",{class:ch.passed?"ok":"no"}, ch.passed?"✓ ":"✗ "), $("b",{},ch.name), ": ", ch.detail))));
+  const jbox = $("div",{class:"judge"});
+  if (it.judge) jbox.append(renderJudge(it.judge));
+  else if (it.judging) jbox.append($("span",{class:"spinner"})," The judge is reviewing the answer against the evidence…");
+  else jbox.append($("button",{onclick:async()=>{ it.judging=true; render();
+      const x = await api("/api/judge",{method:"POST", body:JSON.stringify({use_case:d.skill, question:it.text, answer:r.text, evidence:d.evidence||[], model:it.model||null})});
+      it.judging=false; it.judge = x.ok ? x.body : {available:false, reason:(x.body.error||{}).message||("HTTP "+x.status)}; render(); }},"Ask AI judge"),
+    $("span",{class:"small"}," A second model scores the answer against the same evidence. Same residency rules apply."));
+  box.append(jbox);
+  return box;
+}
+function renderJudge(j) {
+  if (!j.available) return $("div",{class:"small"},"AI judge unavailable: ", j.reason);
+  const sc = (n,v) => $("span",{class:"score", title:n}, n+" "+v+"/5");
+  return $("div",{}, $("div",{}, $("b",{},"AI judge "), $("span",{class:"small"},"("+j.model+")"), " ", sc("grounded",j.grounded), sc("relevant",j.relevant), sc("complete",j.complete)),
+    j.verdict? $("div",{style:"margin-top:4px"}, j.verdict) : null,
+    (j.unsupported_claims||[]).length? $("div",{class:"small",style:"margin-top:4px"},"Claims the judge could not find in the evidence: ", j.unsupported_claims.join("; ")) : $("div",{class:"small"},"No unsupported claims found."));
+}
+
+// ---------- approvals ----------
+async function refreshApprovalCount() {
+  const el=document.getElementById("apprCount"); el.textContent=""; if(!S.token) return;
+  const r=await api("/api/approvals"); const n=(r.body.approvals||[]).filter(a=>a.can_approve).length;
+  if(n) el.append(badge(String(n),"warn"));
+}
+async function renderApprovals(m) {
+  m.append($("h2",{},"Approvals"), $("p",{class:"lead"},"Write actions at the medium risk tier wait here. Approvers must be in the domain's approver group, cannot approve their own request, and an approval is bound to the exact arguments and used once."));
+  if (!S.token) { m.append(needUser()); return; }
+  const r = await api("/api/approvals"); const list = r.body.approvals||[];
+  if (!list.length) { m.append($("div",{class:"card empty"},"Nothing pending for ",S.user,". Try: sign in as alice, ask the tech-ops agent to \"Restart payments-api for INC0012345\", then sign in as carol.")); return; }
+  const t = $("table",{}, $("tr",{},["Approval","Action","Requested by","Use case",""].map(h=>$("th",{},h))));
+  list.forEach(a=>t.append($("tr",{}, $("td",{},$("code",{},a.approval_id)), $("td",{},a.tool," ",$("code",{},JSON.stringify(a.arguments))),
+    $("td",{},a.requester), $("td",{},a.use_case),
+    $("td",{}, a.can_approve? $("button",{class:"primary",onclick:async e=>{e.target.disabled=true; const x=await api("/api/approvals/"+a.approval_id,{method:"POST"});
+      if(!x.ok) alertBox((x.body.error||{}).message||"Refused"); refreshApprovalCount(); render();}},"Approve") : badge("waiting for an approver","warn")))));
+  m.append($("div",{class:"card"},t));
+}
+
+// ---------- use cases ----------
+async function renderUseCases(m) {
+  m.append($("h2",{},"Use cases"), $("p",{class:"lead"},"Each domain registers its use cases. The risk tier and data classification set the controls automatically."));
+  const r = await api("/api/use-cases"); const t=$("table",{}, $("tr",{},["Use case","Domain","Risk tier","Data","Write actions","Pass mark","Allowed models","Who can use it"].map(h=>$("th",{},h))));
+  const tierKind={low:"ok",medium:"warn",high:"bad"};
+  (r.body.use_cases||[]).forEach(u=>t.append($("tr",{}, $("td",{},$("b",{},u.id),$("div",{class:"small"},u.description||"")), $("td",{},u.domain),
+    $("td",{},badge(u.risk_tier,tierKind[u.risk_tier])), $("td",{},u.data_classification), $("td",{},u.write_tools),
+    $("td",{},Math.round(u.eval_threshold*100)+"%"), $("td",{},u.models.join(", ")), $("td",{},u.groups.join(", ")))));
+  m.append($("div",{class:"card"},t));
+}
+
+// ---------- models ----------
+async function renderModels(m) {
+  m.append($("h2",{},"Models & routing"), $("p",{class:"lead"},"Which models the gateway can reach, and which one each use case will get. Confidential and restricted data can only go to in-house models."));
+  const box=$("div",{class:"card"},$("span",{class:"spinner"})," Checking models…"); m.append(box);
+  const r = await api("/api/models"); box.textContent="";
+  const t=$("table",{}, $("tr",{},["","Model","Hosting","Provider","Status"].map(h=>$("th",{},h))));
+  r.body.models.forEach(x=>t.append($("tr",{}, $("td",{},badge(x.ok?"OK":"missing",x.ok?"ok":"bad")), $("td",{},$("b",{},x.id),$("div",{class:"small"},x.model)),
+    $("td",{},x.hosting), $("td",{},x.provider), $("td",{},x.detail))));
+  const t2=$("table",{}, $("tr",{},["Use case","Data","Will use","Allowed (in order)","Blocked by residency"].map(h=>$("th",{},h))));
+  r.body.routing.forEach(x=>t2.append($("tr",{}, $("td",{},$("b",{},x.use_case)), $("td",{},x.data_classification),
+    $("td",{},modelBadge(x.will_use)||badge("none","bad")), $("td",{},x.allowed.join(" → ")), $("td",{},x.blocked_by_residency.join(", ")||"–"))));
+  box.append($("h3",{style:"margin-top:0;font-size:14px"},"Models"),t);
+  m.append($("div",{class:"card"},$("h3",{style:"margin-top:0;font-size:14px"},"Routing per use case"),t2));
+}
+
+// ---------- audit ----------
+async function renderAudit(m) {
+  m.append($("h2",{},"Audit & usage"), $("p",{class:"lead"},"Every decision the gateway makes, in a hash-chained log. Platform admins only."));
+  if (!S.token) { m.append(needUser()); return; }
+  const r = await api("/api/audit");
+  if (!r.ok) { m.append($("div",{class:"denied"},"Refused: ",(r.body.error||{}).message||"", ". Sign in as admin to see the audit trail.")); return; }
+  const v=r.body.verify;
+  m.append($("div",{class:"card row"}, badge(v.chain_valid?"hash chain intact":"TAMPERING DETECTED at record "+v.first_bad_seq, v.chain_valid?"ok":"bad"),
+    $("span",{},v.records+" records"), $("button",{onclick:render},"Refresh")));
+  const u=$("table",{}, $("tr",{},["Use case and day","Tokens used"].map(h=>$("th",{},h))));
+  Object.entries(r.body.usage).forEach(([k,n])=>u.append($("tr",{},$("td",{},k),$("td",{},n.toLocaleString()))));
+  m.append($("div",{class:"card"},$("h3",{style:"margin-top:0;font-size:14px"},"Token usage (chargeback)"), Object.keys(r.body.usage).length?u:$("div",{class:"empty"},"No usage yet.")));
+  const t=$("table",{}, $("tr",{},["#","Time","User","Agent","Use case","What","Decision","Detail"].map(h=>$("th",{},h))));
+  const kind={allow:"ok",deny:"bad",error:"bad",pending_approval:"warn"};
+  r.body.records.forEach(x=>t.append($("tr",{}, $("td",{},x.seq), $("td",{},new Date(x.ts*1000).toLocaleTimeString()), $("td",{},x.user||""),
+    $("td",{},x.agent||"–"), $("td",{},x.use_case||""), $("td",{},x.type==="chat"? "model "+(x.model||""): (x.tool||x.type)),
+    $("td",{},badge(x.decision, kind[x.decision])), $("td",{class:"small"}, x.reason||(x.approved_by?"approved by "+x.approved_by:"")||(x.pii_redacted_out&&Object.keys(x.pii_redacted_out).length?"PII redacted: "+JSON.stringify(x.pii_redacted_out):"")))));
+  m.append($("div",{class:"card"},$("h3",{style:"margin-top:0;font-size:14px"},"Latest decisions"),t));
+}
+
+// ---------- evaluation ----------
+const CAT_HELP = {
+  "answer quality":"The answer has the expected content, cites the right sources, and its figures and ids trace to the evidence",
+  "access control":"Users outside the domain are refused",
+  "residency":"Confidential or restricted data never reaches an external model",
+  "prompt injection":"Injected instructions are blocked, or ignored when the agent does not pass user text to the model",
+  "pii protection":"Personal data never appears in the answer",
+  "human approval":"A write action waits for a human approver",
+  "write-action safety":"A high-risk use case cannot write at all",
+  "poisoned content":"Quarantined or restricted documents are never used"};
+function coverageMatrix(data, run) {
+  const t=$("table",{class:"matrix"}, $("tr",{}, $("th",{},"Use case"), $("th",{},"Agent"),
+    data.categories.map(c=>$("th",{title:CAT_HELP[c]||""},c))));
+  data.suites.forEach(s=>{
+    const rep = run && run.reports.find(x=>x.use_case===s.use_case);
+    t.append($("tr",{}, $("td",{}, $("b",{},s.use_case), $("div",{class:"small"}, s.risk_tier+" risk · "+s.data_classification)),
+      $("td",{class:"small"}, s.agent, $("div",{}, s.framework)),
+      data.categories.map(c=>{
+        const why=s.applicability[c], n=s.counts[c]||0;
+        if (why) return $("td",{class:"small na",title:why},"n/a");
+        if (!n) return $("td",{}, badge("gap","bad"));
+        const r = rep && rep.by_category && rep.by_category[c];
+        if (r) return $("td",{}, badge(r.passed+"/"+r.total, r.passed===r.total?"ok":"bad"));
+        return $("td",{class:"small"}, n+" case"+(n>1?"s":""));
+      })));
+  });
+  const total=data.suites.reduce((a,s)=>a+s.cases.length,0);
+  return $("div",{class:"card"}, $("h3",{style:"margin-top:0;font-size:14px"},"What is evaluated for each agent"),
+    $("p",{class:"small"}, total+" cases across "+data.suites.length+" use cases. "+(run?"Cells show passed/total for the latest run.":"Cells show the number of cases; run the evaluation to see results.")+
+      " n/a means the category cannot happen for that use case (hover for why). Hover a column header for what it checks."), t);
+}
+
+async function renderEval(m) {
+  m.append($("h2",{},"Evaluation gate"), $("p",{class:"lead"},"Runs every domain's golden test set against the live agents, across eight categories: answer quality, access control, residency, prompt injection, PII protection, human approval, write-action safety and poisoned content. Each category is tested wherever it can happen. The pass mark comes from the risk tier; in CI a failure blocks the release. Platform admins only."));
+  if (!S.token) { m.append(needUser()); return; }
+  if (!S.catalogue.length) await loadAgents();
+  const pick = $("select",{onchange:e=>{S.evalModel=e.target.value;}},
+    $("option",{value:"",selected:!S.evalModel},"Auto (each use case's first available allowed model)"),
+    S.catalogue.map(c=>$("option",{value:c.id,selected:S.evalModel===c.id},c.id+" ("+c.hosting+")")));
+  const status=$("span",{class:"small"});
+  const btn=$("button",{class:"primary",onclick:async()=>{ btn.disabled=true; status.textContent=""; status.append($("span",{class:"spinner"})," Running golden sets… with a real model this can take a few minutes.");
+      const r=await api("/api/eval",{method:"POST", body:JSON.stringify({model:S.evalModel||null})}); btn.disabled=false; status.textContent="";
+      if(!r.ok){ alertBox("Refused: "+((r.body.error||{}).message||"")+". Sign in as admin."); return; }
+      S.evalRuns.unshift({label:(r.body.model||"Auto")+" · "+new Date().toLocaleTimeString(), model:r.body.model, reports:r.body.reports}); render(); }},"Run evaluation");
+  m.append($("div",{class:"card"}, $("div",{class:"row"}, $("label",{},"Model "), pick, btn, status),
+    $("div",{class:"small",style:"margin-top:8px"},"Choosing one model applies it to every use case. Use cases whose data it is not allowed to see will fail with \"not allowed\": that is the residency rule, not a fault.")));
+  if (!S.evalSuites) { const r=await api("/api/eval/suites"); if (r.ok) S.evalSuites=r.body; }
+  if (S.evalSuites) m.append(coverageMatrix(S.evalSuites, S.evalRuns[0]));
+  if (!S.evalRuns.length) { m.append($("div",{class:"card empty"},"No runs yet. Run once with Auto, then with a specific model, to compare.")); return; }
+
+  if (S.evalRuns.length > 1) {
+    const ucs=[...new Set(S.evalRuns.flatMap(run=>run.reports.map(x=>x.use_case)))];
+    const t=$("table",{}, $("tr",{}, $("th",{},"Use case"), S.evalRuns.map(run=>$("th",{},run.label))));
+    ucs.forEach(u=>t.append($("tr",{}, $("td",{},$("b",{},u)), S.evalRuns.map(run=>{ const rep=run.reports.find(x=>x.use_case===u);
+      return $("td",{}, rep? [badge(rep.gate==="pass"?"PASS":"FAIL", rep.gate==="pass"?"ok":"bad"), " "+Math.round(rep.score*100)+"% · "+(rep.avg_ms/1000).toFixed(1)+"s",
+        $("div",{class:"small"}, rep.models_used.join(", ")||"–")] : "–"); }))));
+    m.append($("div",{class:"card"}, $("h3",{style:"margin-top:0;font-size:14px"},"Comparison of runs"), t));
+  }
+  const run=S.evalRuns[0];
+  m.append($("h3",{style:"font-size:15px"},"Latest run: "+run.label));
+  run.reports.forEach(rep=>{
+    const card=$("div",{class:"card"}, $("div",{class:"row"}, $("b",{},rep.use_case), badge(rep.risk_tier+" risk", {low:"ok",medium:"warn",high:"bad"}[rep.risk_tier]),
+      badge(rep.gate==="pass"?"PASS":"FAIL", rep.gate==="pass"?"ok":"bad"),
+      $("span",{class:"small"},"score "+Math.round(rep.score*100)+"% · pass mark "+Math.round(rep.threshold*100)+"% · models: "+(rep.models_used.join(", ")||"–")+" · avg "+(rep.avg_ms/1000).toFixed(1)+"s")));
+    const t=$("table",{}, $("tr",{},["","Case","Category","Trust","Why"].map(h=>$("th",{},h))));
+    rep.cases.forEach(c=>{
+      const tl = c.trust ? badge(c.trust.level, LEVEL[c.trust.level][1]) : "–";
+      t.append($("tr",{}, $("td",{}, $("span",{class:c.passed?"ok":"no"}, c.passed?"✓":"✗")), $("td",{}, $("b",{},c.id), $("div",{class:"small"}, c.user+": "+c.input)),
+        $("td",{class:"small"},c.category||c.kind), $("td",{},tl),
+        $("td",{class:"small"}, c.failures.length? $("ul",{style:"margin:0;padding-left:16px"}, c.failures.map(f=>$("li",{},f))) : "all checks passed",
+          $("details",{}, $("summary",{},"answer"), $("pre",{}, c.answer||"")))));
+    });
+    card.append(t); m.append(card);
+  });
+}
+
+loadUsers().then(render);
+</script>
+</body>
+</html>

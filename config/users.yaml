@@ -1,0 +1,10 @@
+# DEV ONLY. The local identity provider reads these users so you can test on a laptop.
+# In production, replace the dev IdP with Keycloak, Entra ID or your corporate IdP.
+# Password for every user below: dev-password
+users:
+  alice: {groups: [tech-ops-engineers, clients-staff]}
+  bob:   {groups: [clients-staff]}
+  carol: {groups: [tech-ops-engineers, tech-ops-approvers]}
+  dave:  {groups: [fincrime-analysts]}
+  admin: {groups: [platform-admins]}
+dev_password: ${DEV_PASSWORD:-dev-password}
